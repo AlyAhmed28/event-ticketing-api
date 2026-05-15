@@ -4,6 +4,10 @@ const cors = require('cors');
 const morgan = require('morgan');
 const connectDB = require('./config/db');
 
+const authRoutes = require('./routes/authRoutes');
+const errorHandler = require('./middlewares/errorHandler');
+const AppError = require('./utils/AppError');
+
 // Connect Data base
 connectDB();
 
@@ -25,8 +29,18 @@ app.get('/api/health',(req,res)=>{
         message:"Server is running 🚀 ",
         timeStamp: new Date().toISOString(),
     });
+});
 
-})
+//API Routes
+app.use('/api/auth',authRoutes);
+
+// 404 Handler
+app.use((req,res,next)=>{
+    next(new AppError(`Route ${req.originalUrl} not found`,404));
+});
+
+// Global Error Handler
+app.use(errorHandler);
 
 const PORT = process.env.PORT || 5000;
 

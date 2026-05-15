@@ -1,0 +1,56 @@
+const errorHandler = (err,req,res,next) => {
+
+    let statusCode = err.statusCode || 500;
+    let message = err.message || 'Internal Server Error';
+
+    // Handle Mongoose Validation Errors
+    if(err.name === 'validationError')
+    {
+        statusCode = 400;
+        message = Object.values(err.errors)
+        .map((e)=>e.message)
+        .join(',');
+    }
+
+    // Handle Duplicate key Errors (for Example duplicate emails)
+    else if(err.code === 11000)
+    {
+        statusCode = 400;
+        const field = Object.keys(err.keyValue)[0];
+        message = `${field} already exist`;
+    }
+
+    // Handle invalid MongoDB objectID
+    else if(err.name === 'CastError')
+    {
+        statusCode = 400;
+        message = `Invalid ${err.path}: ${err.value}`;
+    }
+
+    // Handle JWT errors
+    else if(err.name === 'JsonWebTokenError')
+    {
+        statusCode = 401;
+        message = `Invalid Token. Please login again.`;
+    }
+
+    else if(err.name === 'TokenExpiredError')
+    {
+        statusCode = 401;
+        message = `Token Expired. Please login again.`;
+    }
+
+    if(process.env.NODE_ENV === 'development')
+    {
+        console.error('Error:',err);
+    }
+
+    res.status(statusCode).json({
+        status: 'error',
+        message,
+        ...(process.env.NODE_ENV === 'development' && {stack:err.stack}),
+    });
+
+};
+
+module.exports = errorHandler;
