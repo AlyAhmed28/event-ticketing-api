@@ -35,7 +35,7 @@ exports.register = asyncHandler(async (req,res,next) => {
         name,
         email,
         password,
-        role : role === 'oragnizer' ? 'organizer' : 'user',
+        role : role === 'organizer' ? 'organizer' : 'user',
     });
 
     sendAuthResponse(newUser,201,res);

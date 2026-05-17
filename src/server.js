@@ -5,6 +5,7 @@ const morgan = require('morgan');
 const connectDB = require('./config/db');
 
 const authRoutes = require('./routes/authRoutes');
+const eventRoutes = require('./routes/eventRoutes');
 const errorHandler = require('./middlewares/errorHandler');
 const AppError = require('./utils/AppError');
 
@@ -33,6 +34,7 @@ app.get('/api/health',(req,res)=>{
 
 //API Routes
 app.use('/api/auth',authRoutes);
+app.use('/api/events', eventRoutes);
 
 // 404 Handler
 app.use((req,res,next)=>{

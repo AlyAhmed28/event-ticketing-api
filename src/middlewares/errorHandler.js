@@ -7,9 +7,15 @@ const errorHandler = (err,req,res,next) => {
     if(err.name === 'validationError')
     {
         statusCode = 400;
-        message = Object.values(err.errors)
-        .map((e)=>e.message)
-        .join(',');
+         if (err.errors) {
+         message = Object.values(err.errors)
+        .map((e) => e.message)
+        .join(', ');
+    }
+    
+        else {
+        message = err.message;
+        }
     }
 
     // Handle Duplicate key Errors (for Example duplicate emails)
