@@ -4,18 +4,11 @@ const errorHandler = (err,req,res,next) => {
     let message = err.message || 'Internal Server Error';
 
     // Handle Mongoose Validation Errors
-    if(err.name === 'validationError')
-    {
+    if (err.name === 'ValidationError' || err.errors) {
         statusCode = 400;
-         if (err.errors) {
          message = Object.values(err.errors)
         .map((e) => e.message)
         .join(', ');
-    }
-    
-        else {
-        message = err.message;
-        }
     }
 
     // Handle Duplicate key Errors (for Example duplicate emails)
