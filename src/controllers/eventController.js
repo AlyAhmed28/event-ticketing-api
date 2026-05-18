@@ -4,14 +4,38 @@ const asyncHandler = require('../utils/asyncHandler');
 
 const uploadToCloudinary = require('../utils/uploadToCloudinary');
 const cloudinary = require('../config/cloudinary');
+const APIFeatures = require('../utils/APIFeatures');
 
-// GET /api/events — public, list all events
+
+//  GET /api/events — public, with filtering/sorting/search/pagination
 exports.getAllEvents = asyncHandler(async (req, res, next) => {
-  const events = await Event.find().populate('organizer', 'name email');
+  // Build the query with features
+  const features = new APIFeatures(Event.find(), req.query)
+    .filter()
+    .search()
+    .sort()
+    .limitFields()
+    .paginate();
+
+  // Execute the query
+  const events = await features.query.populate('organizer', 'name email');
+
+  // Get total count for pagination metadata (without skip/limit applied)
+  const totalQuery = new APIFeatures(Event.find(), req.query)
+    .filter()
+    .search();
+  const totalResults = await totalQuery.query.countDocuments();
+
+  const page = parseInt(req.query.page, 10) || 1;
+  const limit = parseInt(req.query.limit, 10) || 10;
+  const totalPages = Math.ceil(totalResults / limit);
 
   res.status(200).json({
     status: 'success',
     results: events.length,
+    totalResults,
+    page,
+    totalPages,
     data: { events },
   });
 });
