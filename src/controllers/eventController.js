@@ -2,6 +2,9 @@ const Event = require('../models/eventModel');
 const AppError = require('../utils/AppError');
 const asyncHandler = require('../utils/asyncHandler');
 
+const uploadToCloudinary = require('../utils/uploadToCloudinary');
+const cloudinary = require('../config/cloudinary');
+
 // GET /api/events — public, list all events
 exports.getAllEvents = asyncHandler(async (req, res, next) => {
   const events = await Event.find().populate('organizer', 'name email');
@@ -30,14 +33,16 @@ exports.getEvent = asyncHandler(async (req, res, next) => {
   });
 });
 
-// POST /api/events — organizer only
+//  POST /api/events — organizer only
 exports.createEvent = asyncHandler(async (req, res, next) => {
-  // Force the organizer field to be the logged-in user
-  // (don't trust whatever the client sends in the body)
   req.body.organizer = req.user._id;
-
-  // Strip availableTickets if the client sneaks it in
   delete req.body.availableTickets;
+
+  // If a banner image was uploaded, send it to Cloudinary
+  if (req.file) {
+    const result = await uploadToCloudinary(req.file.buffer);
+    req.body.banner = result.secure_url;
+  }
 
   const newEvent = await Event.create(req.body);
 
@@ -55,18 +60,33 @@ exports.updateEvent = asyncHandler(async (req, res, next) => {
     return next(new AppError('No event found with that ID', 404));
   }
 
-  // Ownership check: only the organizer who created this event can update it
   if (event.organizer.toString() !== req.user._id.toString()) {
     return next(new AppError('You can only update your own events', 403));
   }
 
-  // Don't allow changing the organizer or availableTickets via this endpoint
   delete req.body.organizer;
   delete req.body.availableTickets;
 
+  // If a new banner was uploaded, upload it and delete the old one
+  if (req.file) {
+    const result = await uploadToCloudinary(req.file.buffer);
+    req.body.banner = result.secure_url;
+
+    // Delete the old image from Cloudinary if there was one
+    if (event.banner) {
+      const publicId = extractPublicId(event.banner);
+      if (publicId) {
+        // Fire and forget — don't block the response if cleanup fails
+        cloudinary.uploader.destroy(publicId).catch((err) =>
+          console.error('⚠️ Failed to delete old image:', err.message)
+        );
+      }
+    }
+  }
+
   const updatedEvent = await Event.findByIdAndUpdate(req.params.id, req.body, {
-    new: true,            // return the updated document, not the old one
-    runValidators: true,  // re-run schema validation on update
+    new: true,
+    runValidators: true,
   });
 
   res.status(200).json({
@@ -75,7 +95,25 @@ exports.updateEvent = asyncHandler(async (req, res, next) => {
   });
 });
 
-// 📌 DELETE /api/events/:id — organizer who owns it
+
+function extractPublicId(url) {
+  try {
+    const parts = url.split('/');
+    const uploadIndex = parts.findIndex((p) => p === 'upload');
+    if (uploadIndex === -1) return null;
+    
+    const afterUpload = parts.slice(uploadIndex + 1);
+    const withoutVersion = afterUpload[0].startsWith('v')
+      ? afterUpload.slice(1)
+      : afterUpload;
+    const publicIdWithExt = withoutVersion.join('/');
+    return publicIdWithExt.replace(/\.[^/.]+$/, ''); // remove file extension
+  } catch {
+    return null;
+  }
+}
+
+// DELETE /api/events/:id — organizer who owns it
 exports.deleteEvent = asyncHandler(async (req, res, next) => {
   const event = await Event.findById(req.params.id);
 
@@ -85,6 +123,16 @@ exports.deleteEvent = asyncHandler(async (req, res, next) => {
 
   if (event.organizer.toString() !== req.user._id.toString()) {
     return next(new AppError('You can only delete your own events', 403));
+  }
+
+  // Delete the banner from Cloudinary if it exists
+  if (event.banner) {
+    const publicId = extractPublicId(event.banner);
+    if (publicId) {
+      cloudinary.uploader.destroy(publicId).catch((err) =>
+        console.error('⚠️ Failed to delete image:', err.message)
+      );
+    }
   }
 
   await Event.findByIdAndDelete(req.params.id);

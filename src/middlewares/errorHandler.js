@@ -39,6 +39,22 @@ const errorHandler = (err,req,res,next) => {
         message = `Token Expired. Please login again.`;
     }
 
+    // Multer errors
+    else if (err.name === 'MulterError') {
+        
+        statusCode = 400;
+        
+        if (err.code === 'LIMIT_FILE_SIZE') 
+        {
+            message = 'File too large. Maximum size is 5MB.';
+        }   
+
+        else 
+        {
+            message = err.message;
+        }
+    }
+
     if(process.env.NODE_ENV === 'development')
     {
         console.error('Error:',err);
