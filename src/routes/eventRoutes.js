@@ -8,6 +8,7 @@ const {
 } = require('../controllers/eventController');
 const { protect, restrictTo } = require('../middlewares/authMiddleware');
 const upload = require('../middlewares/uploadMiddleware');
+const { getEventAttendees } = require('../controllers/bookingController');
 
 const router = express.Router();
 
@@ -19,6 +20,7 @@ router.get('/:id', getEvent);
 router.use(protect);
 
 // Organizer-only routes
+router.get('/:id/attendees', restrictTo('organizer'), getEventAttendees);
 router.post('/', restrictTo('organizer'),upload.single('banner'), createEvent);
 router.patch('/:id', restrictTo('organizer'),upload.single('banner'), updateEvent);
 router.delete('/:id', restrictTo('organizer'), deleteEvent);

@@ -21,7 +21,7 @@ const eventSchema = new mongoose.Schema({
         type : String,
         required : [true,'Event category is required'],
         enum :{
-            values:['music','sports','tech','arts','food','buisness','other'],
+            values:['music','sports','tech','arts','food','business','other'],
             message : "Category must be one of music,sports,tech,arts,food,buisness"
         },
     },
@@ -75,9 +75,9 @@ const eventSchema = new mongoose.Schema({
 
 
 eventSchema.pre('save',function(){
-    if(this.isNew)
+    if(this.isNew && this.availableTickets === undefined)
     {
-        this.availableTickets = this.totalTicket
+        this.availableTickets = this.totalTickets
     }
 });
 
