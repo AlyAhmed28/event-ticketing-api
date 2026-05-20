@@ -9,7 +9,7 @@ exports.createBooking = asyncHandler(async (req, res, next) => {
   const { eventId, quantity } = req.body;
 
   // 1. Basic input validation
-  if (!eventId || !quantity) {
+/*   if (!eventId || !quantity) {
     return next(new AppError('eventId and quantity are required', 400));
   }
   if (!mongoose.Types.ObjectId.isValid(eventId)) {
@@ -17,7 +17,7 @@ exports.createBooking = asyncHandler(async (req, res, next) => {
   }
   if (quantity < 1 || quantity > 10) {
     return next(new AppError('Quantity must be between 1 and 10', 400));
-  }
+  } */
 
   // 2. Start a session for the transaction
   const session = await mongoose.startSession();

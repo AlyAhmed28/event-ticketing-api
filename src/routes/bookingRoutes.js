@@ -5,12 +5,14 @@ const {
   cancelBooking,
 } = require('../controllers/bookingController');
 const { protect } = require('../middlewares/authMiddleware');
+const validate = require('../middlewares/validate');
+const { createBookingSchema } = require('../validators/bookingValidator');
 
 const router = express.Router();
 
 router.use(protect); // every booking route requires login
 
-router.post('/', createBooking);
+router.post('/',validate(createBookingSchema), createBooking);
 router.get('/my', getMyBookings);
 router.patch('/:id/cancel', cancelBooking);
 
