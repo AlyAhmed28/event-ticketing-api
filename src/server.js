@@ -12,6 +12,8 @@ const authRoutes = require('./routes/authRoutes');
 const eventRoutes = require('./routes/eventRoutes');
 const errorHandler = require('./middlewares/errorHandler');
 const AppError = require('./utils/AppError');
+const swaggerUi = require('swagger-ui-express');
+const swaggerSpec = require('./config/swagger');
 
 // Connect Data base
 connectDB();
@@ -26,7 +28,16 @@ app.use(helmet());
 app.use(express.json({ limit: '10kb' }));      
 app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 
-app.use(cors());
+const allowedOrigins = process.env.CLIENT_URL
+  ? [process.env.CLIENT_URL]
+  : '*';
+
+app.use(
+  cors({
+    origin: allowedOrigins,
+    credentials: true,
+  })
+);
 
 // 5. NoSQL injection protection
 app.use(mongoSanitize());
@@ -66,6 +77,8 @@ app.get('/api/health',(req,res)=>{
     });
 });
 
+app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec));
+
 //API Routes
 app.use('/api/auth',authRoutes);
 app.use('/api/events', eventRoutes);
@@ -82,3 +95,9 @@ app.use(errorHandler);
 const PORT = process.env.PORT || 5000;
 
 app.listen(PORT,()=> console.log(`Server is running in ${process.env.NODE_ENV} mode on port ${PORT}`));
+
+// Handle unhandled promise rejections (e.g., DB connection fails)
+process.on('unhandledRejection', (err) => {
+  console.error('UNHANDLED REJECTION! Shutting down...', err.message);
+  server.close(() => process.exit(1));
+});
