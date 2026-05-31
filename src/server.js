@@ -20,11 +20,11 @@ connectDB();
 
 const app = express();
 
-// 1. Security headers
+//  Security headers
 app.use(helmet());
 
 //Middlewares
-// 4. Body parsers
+//  Body parsers
 app.use(express.json({ limit: '10kb' }));      
 app.use(express.urlencoded({ extended: true, limit: '10kb' }));
 
@@ -39,7 +39,7 @@ app.use(
   })
 );
 
-// 5. NoSQL injection protection
+//  NoSQL injection protection
 app.use(mongoSanitize());
 
 if(process.env.NODE_ENV === 'development')
@@ -47,7 +47,7 @@ if(process.env.NODE_ENV === 'development')
     app.use(morgan('dev'));
 }
 
-// 6. Global rate limit — applies to all routes
+//  Global rate limit — applies to all routes
 const generalLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 200,                  // 200 requests per IP per window
@@ -57,7 +57,7 @@ const generalLimiter = rateLimit({
 });
 app.use('/api', generalLimiter);
 
-// 7. Stricter rate limit on login (protect against brute force)
+//  Stricter rate limit on login (protect against brute force)
 const loginLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 5,                    // 5 login attempts per 15 minutes
